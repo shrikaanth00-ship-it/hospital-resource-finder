@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Portal Sign In • Hospital Resource Finder{% endblock %}
+
+{% block content %}
+<section class="section-pad bg-soft">
+    <div class="container auth-container">
+        <div class="card auth-card">
+            <div class="auth-header">
+                <span class="eyebrow-pill">Authorized Partner Access</span>
+                <h1>Sign In to Portal</h1>
+                <p class="text-muted">Separate authenticated access for Bengaluru Hospital Staff and Platform Administrators.</p>
+            </div>
+
+            <div class="portal-role-tabs" role="tablist" aria-label="Portal Type">
+                <button type="button" class="role-tab {% if selected_portal != 'admin' %}active{% endif %}" data-portal-tab="hospital">
+                    Hospital Staff Portal
+                </button>
+                <button type="button" class="role-tab {% if selected_portal == 'admin' %}active{% endif %}" data-portal-tab="admin">
+                    Admin Console
+                </button>
+            </div>
+
+            <form action="{{ url_for('auth.login') }}" method="post" class="auth-form" id="loginForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <div class="form-group">
+                    <label for="loginEmail">Official Email Address</label>
+                    <input type="email" id="loginEmail" name="email" required autocomplete="username" placeholder="name@hospital.org">
+                </div>
+
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" name="password" required autocomplete="current-password" placeholder="Enter your password">
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-block">Sign In</button>
+            </form>
+
+            <div class="demo-credentials-panel">
+                <p class="small"><strong>Quick Demo Sign-In Fill (CSE Evaluation):</strong></p>
+                <div class="demo-btn-row">
+                    <button type="button" class="btn btn-ghost btn-xs js-fill-demo" data-email="staff.manipal@hrf-bengaluru.org" data-pw="Hospital@HRF2026">
+                        Fill Hospital A (Manipal)
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-xs js-fill-demo" data-email="staff.fortis@hrf-bengaluru.org" data-pw="Hospital@HRF2026">
+                        Fill Hospital B (Fortis)
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-xs js-fill-demo" data-email="admin@hrf-bengaluru.org" data-pw="Admin@HRF2026">
+                        Fill Admin Account
+                    </button>
+                </div>
+            </div>
+
+            <div class="auth-footer">
+                <span>Managing a hospital not yet onboarded?</span>
+                <a href="{{ url_for('auth.register_hospital') }}">Request Hospital Registration &rarr;</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

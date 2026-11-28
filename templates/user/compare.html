@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Compare Hospitals • Hospital Resource Finder{% endblock %}
+
+{% block content %}
+<section class="section-pad">
+    <div class="container">
+        <div class="breadcrumb-bar">
+            <a href="{{ back_url }}" class="back-link">&larr; Back to Search Results</a>
+        </div>
+
+        <div class="section-header-split">
+            <div>
+                <h1>Compare Bengaluru Hospitals</h1>
+                <p class="text-muted">Compare up to 4 hospitals side-by-side across verification status, medical services, and facilities.</p>
+            </div>
+        </div>
+
+        <!-- Quick Selector Form -->
+        <form action="{{ url_for('user.compare') }}" method="get" class="card compare-picker-card" id="comparePickerForm">
+            <div class="compare-picker-row">
+                <div class="form-group">
+                    <label for="addCompareSelect">Select Hospital to Add to Comparison</label>
+                    <select id="addCompareSelect">
+                        <option value="">-- Choose a hospital --</option>
+                        {% for h in all_hospitals %}
+                            {% if h.hospital_id not in selected_ids %}
+                            <option value="{{ h.hospital_id }}" data-name="{{ h.name }}">{{ h.name }} ({{ h.area }})</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="button" class="btn btn-primary" id="addCompareFromPickerBtn">Add Hospital</button>
+                {% if compared_hospitals %}
+                <button type="button" class="btn btn-ghost" id="resetComparePageBtn">Clear All</button>
+                {% endif %}
+            </div>
+        </form>
+
+        {% if compared_hospitals %}
+        <div class="card table-responsive compare-table-wrap">
+            <table class="compare-table">
+                <thead>
+                    <tr>
+                        <th class="compare-feature-col">Attribute / Resource</th>
+                        {% for h in compared_hospitals %}
+                        <th>
+                            <div class="compare-col-head">
+                                <a href="{{ url_for('user.hospital_detail', hospital_id=h.hospital_id) }}" class="compare-hosp-title">{{ h.name }}</a>
+                                <span class="text-muted small">{{ h.area }}</span>
+                                <button type="button" class="btn-remove-compare js-remove-compare" data-hospital-id="{{ h.hospital_id }}">Remove &times;</button>
+                            </div>
+                        </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Verification Status</strong></td>
+                        {% for h in compared_hospitals %}
+                        <td>
+                            {% if h.verification_status == 'Verified' %}
+                                <span class="badge badge-verified">&#10003; Verified</span>
+                            {% else %}
+                                <span class="badge badge-needs-ver">Needs verification</span>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td><strong>Ownership</strong></td>
+                        {% for h in compared_hospitals %}
+                        <td>{{ h.ownership_type }}</td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td><strong>Phone</strong></td>
+                        {% for h in compared_hospitals %}
+                        <td>{{ h.phone or 'Needs verification' }}</td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td><strong>Emergency Service</strong></td>
+                        {% for h in compared_hospitals %}
+                        <td>
+                            {% if h.has_emergency %}
+                                <span class="badge badge-verified">Yes (Listed)</span>
+                            {% else %}
+                                <span class="text-muted">Not listed</span>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td><strong>Last Updated</strong></td>
+                        {% for h in compared_hospitals %}
+                        <td class="small">{{ h.last_updated|pretty_ts }}</td>
+                        {% endfor %}
+                    </tr>
+
+                    <tr class="compare-section-divider">
+                        <td colspan="{{ compared_hospitals|length + 1 }}">Medical Services</td>
+                    </tr>
+                    {% for svc in all_services %}
+                    <tr>
+                        <td>{{ svc }}</td>
+                        {% for h in compared_hospitals %}
+                        <td>
+                            {% if svc in h.services %}
+                                <span class="compare-yes">&#10003; Listed</span>
+                            {% else %}
+                                <span class="compare-no">&mdash;</span>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+
+                    <tr class="compare-section-divider">
+                        <td colspan="{{ compared_hospitals|length + 1 }}">Facilities &amp; Reported Status</td>
+                    </tr>
+                    {% for fac_name in all_facilities %}
+                    <tr>
+                        <td>{{ fac_name }}</td>
+                        {% for h in compared_hospitals %}
+                        {% set f = h.facility_lookup.get(fac_name) %}
+                        <td>
+                            {% if f %}
+                                <span class="badge status-pill-{{ f.status|lower|replace(' ', '-') }}">{{ f.status }}</span>
+                                <small class="block-hint">{{ f.source_type }}</small>
+                            {% else %}
+                                <span class="compare-no">&mdash;</span>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+
+                    <tr>
+                        <td><strong>Directions</strong></td>
+                        {% for h in compared_hospitals %}
+                        <td>
+                            <a href="{{ h.directions_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">Get Directions</a>
+                        </td>
+                        {% endfor %}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="card empty-state-card">
+            <h3>No Hospitals Selected for Comparison Yet</h3>
+            <p>Choose two or more hospitals using the selector above, or click <strong>+ Compare</strong> on any hospital card in Search Results.</p>
+            <a href="{{ url_for('user.search') }}" class="btn btn-primary">Browse Hospitals</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

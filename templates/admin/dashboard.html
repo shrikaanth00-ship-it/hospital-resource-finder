@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard • Hospital Resource Finder{% endblock %}
+
+{% block content %}
+<div class="portal-shell">
+    <!-- Left Admin Sidebar (Blueprint Screen 5) -->
+    <aside class="portal-sidebar admin-sidebar" aria-label="Administrator navigation">
+        <div class="sidebar-identity">
+            <div class="sidebar-avatar admin-badge-icon" aria-hidden="true">&#9881;</div>
+            <strong>Admin Panel</strong>
+            <span class="sidebar-sub">Bengaluru Directory Governance</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin.dashboard', tab='overview') }}" class="sidebar-link {% if active_tab == 'overview' %}active{% endif %}">Dashboard</a>
+            <a href="#admin-requests" class="sidebar-link">Review Requests</a>
+            <a href="#admin-hospitals" class="sidebar-link">Verify &amp; Manage Hospitals</a>
+            <a href="#admin-add-hospital" class="sidebar-link">Add Hospital</a>
+            <a href="#admin-catalog" class="sidebar-link">Services &amp; Facilities</a>
+            <a href="#admin-audit" class="sidebar-link">Audit Log</a>
+            <a href="{{ url_for('admin.export_report') }}" class="sidebar-link">Export CSV Report &darr;</a>
+        </nav>
+
+        <form action="{{ url_for('auth.logout') }}" method="post" class="sidebar-logout">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn btn-sidebar-logout btn-block">&larr; Sign Out</button>
+        </form>
+    </aside>
+
+    <!-- Admin Main Workspace -->
+    <div class="portal-main">
+        <header class="portal-topbar card">
+            <div>
+                <h1>Admin Dashboard</h1>
+                <p class="text-muted small">Verify hospital directory records, moderate staff submissions, and monitor data quality.</p>
+            </div>
+            <div class="portal-top-actions">
+                <a href="#admin-add-hospital" class="btn btn-primary btn-sm">+ Add Hospital</a>
+                <a href="{{ url_for('admin.export_report') }}" class="btn btn-outline-primary btn-sm">Generate Report (CSV)</a>
+            </div>
+        </header>
+
+        <!-- 4 KPI Cards (Blueprint Screen 5) -->
+        <section class="kpi-grid-4" aria-label="Platform metrics">
+            <div class="card admin-kpi-card">
+                <span class="kpi-title">Total Hospitals</span>
+                <strong class="kpi-number">{{ metrics.total_hospitals }}</strong>
+                <small class="text-muted">Indexed in Bengaluru DB</small>
+            </div>
+            <div class="card admin-kpi-card kpi-warn">
+                <span class="kpi-title">Pending Verification</span>
+                <strong class="kpi-number">{{ metrics.pending_verification }}</strong>
+                <small class="text-muted">Needs verification / Pending</small>
+            </div>
+            <div class="card admin-kpi-card">
+                <span class="kpi-title">Total Users</span>
+                <strong class="kpi-number">{{ metrics.total_users }}</strong>
+                <small class="text-muted">Staff &amp; Admin accounts</small>
+            </div>
+            <div class="card admin-kpi-card">
+                <span class="kpi-title">Total Searches</span>
+                <strong class="kpi-number">{{ metrics.total_searches }}</strong>
+                <small class="text-muted">Logged search queries</small>
+            </div>
+        </section>
+
+        <!-- Recent Hospital Requests Queue -->
+        <section class="card" id="admin-requests">
+            <div class="section-header-split compact">
+                <div>
+                    <h2>Recent Hospital Requests &amp; Moderation Queue</h2>
+                    <p class="text-muted small">Approve or reject hospital onboarding registrations and sensitive profile/facility updates.</p>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Hospital Name</th>
+                            <th>Request Type</th>
+                            <th>Details</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for req in requests %}
+                        <tr>
+                            <td><strong>{{ req.hospital_name }}</strong></td>
+                            <td>{{ req.request_type }}</td>
+                            <td class="small">
+                                {% for k, v in req.payload.items() %}
+                                    {% if v %}<span class="meta-kv"><strong>{{ k }}:</strong> {{ v }}</span> {% endif %}
+                                {% endfor %}
+                            </td>
+                            <td class="small">{{ req.created_at|pretty_ts }}</td>
+                            <td>
+                                <span class="badge status-pill-{{ req.status|lower }}">{{ req.status }}</span>
+                            </td>
+                            <td>
+                                {% if req.status == 'Pending' %}
+                                <div class="inline-actions">
+                                    <form action="{{ url_for('admin.review_request', request_id=req.request_id) }}" method="post" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <input type="hidden" name="decision" value="Approved">
+                                        <button type="submit" class="btn btn-approve btn-xs">Approve</button>
+                                    </form>
+                                    <form action="{{ url_for('admin.review_request', request_id=req.request_id) }}" method="post" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <input type="hidden" name="decision" value="Rejected">
+                                        <button type="submit" class="btn btn-reject btn-xs">Reject</button>
+                                    </form>
+                                </div>
+                                {% else %}
+                                <span class="text-muted small">Reviewed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="text-muted">No hospital requests in the queue.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Verify & Manage Hospitals -->
+        <section class="card" id="admin-hospitals">
+            <h2>Verify &amp; Manage Hospital Directory ({{ hospitals|length }})</h2>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Hospital</th>
+                            <th>Area</th>
+                            <th>Phone</th>
+                            <th>Coords</th>
+                            <th>Status</th>
+                            <th>Verification Control</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for h in hospitals %}
+                        <tr>
+                            <td>#{{ h.hospital_id }}</td>
+                            <td>
+                                <a href="{{ url_for('user.hospital_detail', hospital_id=h.hospital_id) }}"><strong>{{ h.name }}</strong></a>
+                                <div class="small text-muted">{{ h.ownership_type }}</div>
+                            </td>
+                            <td>{{ h.area }}</td>
+                            <td class="small">{{ h.phone or 'Blank' }}</td>
+                            <td class="small">
+                                {% if h.latitude is not none and h.longitude is not none %}
+                                    &#10003; Mapped
+                                {% else %}
+                                    Missing
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if h.verification_status == 'Verified' %}
+                                    <span class="badge badge-verified">Verified</span>
+                                {% elif h.verification_status == 'Rejected' %}
+                                    <span class="badge status-pill-rejected">Rejected</span>
+                                {% else %}
+                                    <span class="badge badge-needs-ver">{{ h.verification_status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form action="{{ url_for('admin.verify_hospital', hospital_id=h.hospital_id) }}" method="post" class="inline-actions">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <select name="verification_status" class="select-compact" aria-label="Verification status for {{ h.name }}">
+                                        <option value="Verified" {% if h.verification_status == 'Verified' %}selected{% endif %}>Verified</option>
+                                        <option value="Needs verification" {% if h.verification_status == 'Needs verification' %}selected{% endif %}>Needs verification</option>
+                                        <option value="Rejected" {% if h.verification_status == 'Rejected' %}selected{% endif %}>Rejected</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-outline-primary btn-xs">Apply</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Quick Action: Add Hospital + Manage Catalog -->
+        <div class="portal-two-col">
+            <section class="card" id="admin-add-hospital">
+                <h2>Add Hospital Record</h2>
+                <p class="text-muted small">Duplicate checks prevent re-inserting an existing hospital name in the same locality. Missing coordinates/phones automatically default to <em>Needs verification</em>.</p>
+
+                <form action="{{ url_for('admin.add_hospital') }}" method="post" class="form-grid-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="form-group">
+                        <label for="admHospName">Hospital Name *</label>
+                        <input type="text" id="admHospName" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="admHospArea">Bengaluru Area *</label>
+                        <input type="text" id="admHospArea" name="area" required>
+                    </div>
+                    <div class="form-group span-2">
+                        <label for="admHospAddress">Street Address</label>
+                        <input type="text" id="admHospAddress" name="address">
+                    </div>
+                    <div class="form-group">
+                        <label for="admHospPhone">Phone (Leave blank if unknown)</label>
+                        <input type="text" id="admHospPhone" name="phone">
+                    </div>
+                    <div class="form-group">
+                        <label for="admHospOwn">Ownership</label>
+                        <select id="admHospOwn" name="ownership_type">
+                            <option value="Private">Private</option>
+                            <option value="Government">Government</option>
+                            <option value="Charitable / Trust">Charitable / Trust</option>
+                            <option value="Needs verification">Needs verification</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="admLat">Latitude (Optional)</label>
+                        <input type="text" id="admLat" name="latitude" placeholder="12.9716">
+                    </div>
+                    <div class="form-group">
+                        <label for="admLng">Longitude (Optional)</label>
+                        <input type="text" id="admLng" name="longitude" placeholder="77.5946">
+                    </div>
+                    <div class="form-group span-2">
+                        <label for="admVerStatus">Initial Verification Status</label>
+                        <select id="admVerStatus" name="verification_status">
+                            <option value="Needs verification">Needs verification</option>
+                            <option value="Verified">Verified (requires phone + coordinates)</option>
+                        </select>
+                    </div>
+                    <div class="span-2">
+                        <button type="submit" class="btn btn-primary">Create Hospital Record</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card" id="admin-catalog">
+                <h2>Manage Services &amp; Facilities Catalog</h2>
+                <form action="{{ url_for('admin.add_service') }}" method="post" class="inline-catalog-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <label for="newServiceInput" class="sr-only">New Medical Service</label>
+                    <input type="text" id="newServiceInput" name="service_name" placeholder="Add new medical service (e.g. Gastroenterology)" required>
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Add Service</button>
+                </form>
+                <div class="tag-cloud">
+                    {% for s in services %}
+                    <span class="tag tag-service">{{ s.service_name }}</span>
+                    {% endfor %}
+                </div>
+
+                <hr class="divider">
+
+                <form action="{{ url_for('admin.add_facility') }}" method="post" class="inline-catalog-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <label for="newFacilityInput" class="sr-only">New Facility</label>
+                    <input type="text" id="newFacilityInput" name="facility_name" placeholder="Add new facility (e.g. Oxygen Plant)" required>
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Add Facility</button>
+                </form>
+                <div class="tag-cloud">
+                    {% for f in facilities %}
+                    <span class="tag tag-facility">{{ f.facility_name }}</span>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <!-- Recent Hospital-Reported Updates + System Audit Trail -->
+        <section class="card" id="admin-audit">
+            <h2>System Security &amp; Data Audit Log</h2>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Actor</th>
+                            <th>Role</th>
+                            <th>Action</th>
+                            <th>Entity</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in audit_logs %}
+                        <tr>
+                            <td class="small">{{ log.timestamp|pretty_ts }}</td>
+                            <td>{{ log.actor_name or 'Public / System' }}</td>
+                            <td class="small">{{ log.actor_role or '—' }}</td>
+                            <td><code>{{ log.action }}</code></td>
+                            <td class="small">{{ log.entity_type }} ({{ log.entity_id or '—' }})</td>
+                            <td class="small">{{ log.details }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}Search Hospitals &amp; Map • Hospital Resource Finder{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block content %}
+<section class="search-page-wrap">
+    <div class="container">
+        <div class="search-layout">
+            <!-- Left Filter Sidebar -->
+            <aside class="filter-sidebar card" aria-label="Hospital search filters">
+                <div class="filter-header">
+                    <h2>Search Filters</h2>
+                    <a href="{{ url_for('user.search') }}" class="reset-link">Reset</a>
+                </div>
+
+                {% set focus_target = request.args.get('focus', '')|lower %}
+                <form action="{{ url_for('user.search') }}" method="get" id="searchFilterForm">
+                    <input type="hidden" name="view" id="viewModeInput" value="{{ filters.view }}">
+                    <input type="hidden" name="lat" id="latInput" value="{{ filters.lat if filters.lat is not none else '' }}">
+                    <input type="hidden" name="lng" id="lngInput" value="{{ filters.lng if filters.lng is not none else '' }}">
+
+                    <div class="form-group">
+                        <label for="filterQ">Hospital or Keyword</label>
+                        <input type="search" id="filterQ" name="q" value="{{ filters.q }}" placeholder="e.g. Manipal, Trauma, NICU">
+                    </div>
+
+                    <div class="form-group {% if focus_target == 'location' %}is-highlighted-target{% endif %}" id="groupLocation" data-focus-group="location">
+                        <div class="field-label-row">
+                            <label for="filterArea">Bengaluru Location</label>
+                            <span class="field-focus-cue" {% if focus_target != 'location' %}hidden{% endif %}>Select an option</span>
+                        </div>
+                        <select id="filterArea" name="area" data-active-param="{{ '1' if filters.area else '' }}">
+                            <option value="">Default (All Bengaluru Areas)</option>
+                            {% for a in areas %}
+                            <option value="{{ a }}" {% if filters.area|lower == a|lower %}selected{% endif %}>{{ a }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="button" class="btn-link-geo" id="useMyLocationBtn">
+                            &#8982; Use my current GPS location
+                        </button>
+                        {% if origin.label %}
+                        <small class="origin-hint" id="originHint">Distance measured from: <strong>{{ origin.label }}</strong></small>
+                        {% else %}
+                        <small class="origin-hint" id="originHint" hidden></small>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group {% if focus_target == 'service' %}is-highlighted-target{% endif %}" id="groupService" data-focus-group="service">
+                        <div class="field-label-row">
+                            <label for="filterService">Medical Service</label>
+                            <span class="field-focus-cue" {% if focus_target != 'service' %}hidden{% endif %}>Select an option</span>
+                        </div>
+                        <select id="filterService" name="service" data-active-param="{{ '1' if filters.service else '' }}">
+                            <option value="">Default (All Medical Services)</option>
+                            {% for s in services %}
+                            <option value="{{ s.service_name }}" {% if filters.service|lower == s.service_name|lower %}selected{% endif %}>{{ s.service_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group {% if focus_target == 'facility' %}is-highlighted-target{% endif %}" id="groupFacility" data-focus-group="facility">
+                        <div class="field-label-row">
+                            <label for="filterFacility">Required Facility</label>
+                            <span class="field-focus-cue" {% if focus_target != 'facility' %}hidden{% endif %}>Select an option</span>
+                        </div>
+                        <select id="filterFacility" name="facility" data-active-param="{{ '1' if filters.facility else '' }}">
+                            <option value="">Default (All Facilities)</option>
+                            {% for f in facilities %}
+                            <option value="{{ f.facility_name }}" {% if filters.facility|lower == f.facility_name|lower %}selected{% endif %}>{{ f.facility_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="filterRadius">Distance Radius</label>
+                        <select id="filterRadius" name="radius" data-active-param="{{ '1' if filters.radius else '' }}">
+                            <option value="">Default (Any Distance)</option>
+                            {% for r in [2, 5, 10, 20] %}
+                            <option value="{{ r }}" {% if filters.radius == r|float %}selected{% endif %}>Within {{ r }} km</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="filterSort">Sort Results By</label>
+                        <select id="filterSort" name="sort" data-active-param="{{ '1' if filters.sort != 'relevance' else '' }}">
+                            <option value="relevance" {% if filters.sort == 'relevance' %}selected{% endif %}>Default (Relevance)</option>
+                            <option value="distance" {% if filters.sort == 'distance' %}selected{% endif %}>Nearest Distance</option>
+                            <option value="verified" {% if filters.sort == 'verified' %}selected{% endif %}>Verified First</option>
+                            <option value="name" {% if filters.sort == 'name' %}selected{% endif %}>Alphabetical (A–Z)</option>
+                        </select>
+                    </div>
+
+                    <label class="checkbox-inline emergency-check">
+                        <input type="checkbox" name="emergency" value="1" {% if filters.emergency %}checked{% endif %}>
+                        <span>Emergency-ready hospitals only</span>
+                    </label>
+
+                    <button type="submit" class="btn btn-primary btn-block">Search Hospitals</button>
+
+                    <div class="results-summary-pill" role="status">
+                        <span class="status-dot"></span>
+                        <strong>{{ count }}</strong> Hospital{% if count != 1 %}s{% endif %} Found
+                    </div>
+                </form>
+            </aside>
+
+            <!-- Right Results + Interactive Map Workspace -->
+            <div class="results-workspace">
+                <div class="results-toolbar card">
+                    <div class="active-filters-summary">
+                        <h1>Bengaluru Healthcare Facilities</h1>
+                        <p class="text-muted">
+                            Showing <strong>{{ count }}</strong> matching record{% if count != 1 %}s{% endif %}
+                            {% if filters.area %} in/near <strong>{{ filters.area }}</strong>{% endif %}
+                            {% if filters.service %} &bull; Service: <strong>{{ filters.service }}</strong>{% endif %}
+                            {% if filters.facility %} &bull; Facility: <strong>{{ filters.facility }}</strong>{% endif %}
+                            {% if filters.radius %} &bull; Radius: <strong>{{ filters.radius|int }} km</strong>{% endif %}
+                        </p>
+                    </div>
+
+                    <div class="view-toggle-group" role="group" aria-label="Result layout view">
+                        <button type="button" class="view-btn {% if filters.view == 'split' %}active{% endif %}" data-view-target="split">Split View</button>
+                        <button type="button" class="view-btn {% if filters.view == 'list' %}active{% endif %}" data-view-target="list">List View</button>
+                        <button type="button" class="view-btn {% if filters.view == 'map' %}active{% endif %}" data-view-target="map">Map View</button>
+                    </div>
+                </div>
+
+                <div class="results-split-pane view-mode-{{ filters.view }}" id="resultsSplitPane">
+                    <!-- Hospital Cards List -->
+                    <div class="results-list-col" id="resultsListCol">
+                        {% if hospitals %}
+                            {% for h in hospitals %}
+                            <article class="card search-result-card" data-hospital-id="{{ h.hospital_id }}">
+                                <div class="result-card-thumb" aria-hidden="true">
+                                    <img src="{{ url_for('static', filename='images/hospital-thumb.svg') }}" alt="" width="88" height="88">
+                                </div>
+                                <div class="result-card-body">
+                                    <div class="result-card-header">
+                                        <div class="badge-row">
+                                            {% if h.verification_status == 'Verified' %}
+                                                <span class="badge badge-verified">&#10003; Verified</span>
+                                            {% else %}
+                                                <span class="badge badge-needs-ver">Needs verification</span>
+                                            {% endif %}
+                                            <span class="badge badge-ownership">{{ h.ownership_type }}</span>
+                                            {% if h.distance_km is not none %}
+                                                <span class="badge badge-distance">{{ h.distance_km }} km</span>
+                                            {% endif %}
+                                        </div>
+                                        <h2><a href="{{ url_for('user.hospital_detail', hospital_id=h.hospital_id) }}">{{ h.name }}</a></h2>
+                                    </div>
+
+                                    <p class="hospital-meta-line">
+                                        <strong>{{ h.area }}, {{ h.city }}</strong>{% if h.address %} &mdash; {{ h.address }}{% endif %}
+                                    </p>
+
+                                    <div class="hospital-contact-row">
+                                        {% if h.phone %}
+                                            <a href="tel:{{ h.phone }}" class="phone-pill">&#9742; {{ h.phone }}</a>
+                                        {% else %}
+                                            <span class="text-muted small">Phone: Needs verification</span>
+                                        {% endif %}
+                                        <span class="text-muted small">Updated: {{ h.last_updated|pretty_ts }}</span>
+                                    </div>
+
+                                    <div class="hospital-card-tags">
+                                        {% for s in h.services[:4] %}
+                                            <span class="tag tag-service">{{ s }}</span>
+                                        {% endfor %}
+                                        {% for f in h.facilities[:4] %}
+                                            <span class="tag tag-facility status-{{ f.status|lower|replace(' ', '-') }}" title="Source: {{ f.source_type }}">
+                                                {{ f.facility_name }}{% if f.source_type == 'Hospital-reported' %}: <strong>{{ f.status }}</strong>{% endif %}
+                                            </span>
+                                        {% endfor %}
+                                    </div>
+
+                                    <div class="result-card-actions">
+                                        <button
+                                            type="button"
+                                            class="btn btn-ghost btn-sm js-compare-toggle"
+                                            data-hospital-id="{{ h.hospital_id }}"
+                                            data-hospital-name="{{ h.name }}"
+                                        >+ Compare</button>
+
+                                        {% if h.latitude is not none and h.longitude is not none %}
+                                        <button
+                                            type="button"
+                                            class="btn btn-ghost btn-sm js-focus-marker"
+                                            data-hospital-id="{{ h.hospital_id }}"
+                                        >Pin on Map</button>
+                                        {% endif %}
+
+                                        <a href="{{ h.directions_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">Directions</a>
+                                        <a href="{{ url_for('user.hospital_detail', hospital_id=h.hospital_id) }}" class="btn btn-primary btn-sm">View Details &rarr;</a>
+                                    </div>
+                                </div>
+                            </article>
+                            {% endfor %}
+                        {% else %}
+                            <div class="card empty-state-card">
+                                <h3>No Matching Hospitals Found</h3>
+                                <p>No Bengaluru hospital records matched all of your active filters. Try expanding the distance radius or clearing one of the specialty/facility filters.</p>
+                                <div class="empty-state-actions">
+                                    <a href="{{ url_for('user.search') }}" class="btn btn-primary">Clear All Filters</a>
+                                    <a href="{{ url_for('user.emergency') }}" class="btn btn-outline-primary">Go to Emergency Search</a>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Interactive Leaflet Map -->
+                    <div class="results-map-col card" id="resultsMapCol">
+                        <div class="map-panel-header">
+                            <strong>Interactive Bengaluru Map</strong>
+                            <span class="text-muted small">{{ markers|length }} mapped pin{% if markers|length != 1 %}s{% endif %}</span>
+                        </div>
+                        <div id="searchMap" class="leaflet-map-canvas" role="region" aria-label="Map of matching hospitals in Bengaluru"></div>
+                        <p class="map-footnote">
+                            Only hospitals with stored coordinates are pinned on the map. Click any marker to inspect summary details or open directions.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script id="mapMarkersData" type="application/json">{{ markers|tojson }}</script>
+<script id="mapConfigData" type="application/json">{{ map_config|tojson }}</script>
+<script id="mapOriginData" type="application/json">{{ origin|tojson }}</script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}About &amp; Data Transparency • Hospital Resource Finder{% endblock %}
+
+{% block content %}
+<section class="section-pad">
+    <div class="container">
+        <div class="card prose-card">
+            <span class="eyebrow-pill">Platform Overview &amp; Healthcare Data Standards</span>
+            <h1>About Hospital Resource Finder</h1>
+            <p class="lead">
+                Hospital Resource Finder is a two-sided healthcare discovery platform built for Bengaluru. It helps patients and families locate suitable hospitals quickly while empowering authorized hospital teams to maintain accurate profiles and timestamped resource updates.
+            </p>
+
+            <div class="info-columns-3">
+                <div class="info-box">
+                    <h3>1. Directory Information</h3>
+                    <p>Baseline hospital records imported from the Bengaluru starter workbook, validated for duplicates and missing fields. Unconfirmed records are clearly labeled <strong>Needs verification</strong>.</p>
+                </div>
+                <div class="info-box">
+                    <h3>2. Hospital-Reported Status</h3>
+                    <p>Authenticated hospital staff can post status updates (<em>Available</em>, <em>Limited</em>, <em>Unavailable</em>) for key facilities such as ICU, Ambulance, and Blood Bank, always accompanied by a <strong>Last updated</strong> timestamp.</p>
+                </div>
+                <div class="info-box">
+                    <h3>3. Clinical Safety Guardrails</h3>
+                    <p>Hospital-reported updates are never misrepresented as real-time guaranteed clinical capacity. Users are always guided to verify critical availability by phone or dial <strong>108 / 112</strong>.</p>
+                </div>
+            </div>
+
+            <hr class="divider">
+
+            <h2>Evaluator &amp; Demo Portal Guide</h2>
+            <p class="text-muted">For academic evaluation and end-to-end testing of role-based isolation and moderation:</p>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Portal Role</th>
+                            <th>Demo Account Email</th>
+                            <th>Scope</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Hospital A Staff</strong></td>
+                            <td><code>staff.manipal@hrf-bengaluru.org</code></td>
+                            <td>Isolated strictly to Manipal Hospital (Old Airport Road)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Hospital B Staff</strong></td>
+                            <td><code>staff.fortis@hrf-bengaluru.org</code></td>
+                            <td>Isolated strictly to Fortis Hospital (Bannerghatta Road)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Administrator</strong></td>
+                            <td><code>admin@hrf-bengaluru.org</code></td>
+                            <td>Verification queue, request review, catalog &amp; audit trail</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

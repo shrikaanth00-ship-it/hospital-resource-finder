@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+database/hospital.db
+database/*.db-journal
+database/*.db-wal
+database/*.db-shm

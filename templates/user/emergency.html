@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Emergency Search • Hospital Resource Finder{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block content %}
+<section class="emergency-banner-section" role="region" aria-label="Emergency safety notice">
+    <div class="container">
+        <div class="emergency-alert-box">
+            <div class="emergency-alert-title">
+                <span class="emergency-icon" aria-hidden="true">&#9888;</span>
+                <div>
+                    <h1>Emergency Hospital Search — Bengaluru</h1>
+                    <p>Find nearby hospitals listed with 24x7 Emergency services, sorted by proximity.</p>
+                </div>
+            </div>
+            <div class="emergency-disclaimer-text">
+                <strong>Important Medical Limitation Notice:</strong> This platform displays directory records and hospital-reported statuses; it <strong>does NOT confirm real-time emergency bed, ICU, ventilator, or trauma team capacity</strong>. For immediate life-threatening emergencies, dial <strong><a href="tel:108">108</a></strong> or <strong><a href="tel:112">112</a></strong> and call the hospital emergency desk before transit.
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section-pad">
+    <div class="container">
+        <div class="emergency-grid">
+            <!-- Left Emergency Controls -->
+            <aside class="card emergency-controls-card">
+                <h2>Your Location</h2>
+                <form action="{{ url_for('user.emergency') }}" method="get" id="emergencySearchForm">
+                    <input type="hidden" name="lat" id="latInput" value="{{ filters.lat if filters.lat is not none else '' }}">
+                    <input type="hidden" name="lng" id="lngInput" value="{{ filters.lng if filters.lng is not none else '' }}">
+
+                    <div class="form-group">
+                        <label for="emergArea">Select Nearest Bengaluru Locality</label>
+                        <select id="emergArea" name="area">
+                            <option value="">Default (Bengaluru Center)</option>
+                            {% for a in areas %}
+                            <option value="{{ a }}" {% if filters.area|lower == a|lower %}selected{% endif %}>{{ a }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="button" class="btn-link-geo" id="useMyLocationBtn">
+                            &#8982; Use my live GPS coordinates
+                        </button>
+                        <small class="origin-hint" id="originHint">
+                            Sorting proximity from: <strong>{{ origin.label or 'Bengaluru city center' }}</strong>
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="emergFacility">Critical Facility Filter (Optional)</label>
+                        <select id="emergFacility" name="facility">
+                            <option value="">Default (All Emergency Hospitals)</option>
+                            {% for f in facilities %}
+                            <option value="{{ f.facility_name }}" {% if filters.facility|lower == f.facility_name|lower %}selected{% endif %}>{{ f.facility_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="emergRadius">Search Radius</label>
+                        <select id="emergRadius" name="radius">
+                            <option value="">Default (All Bengaluru)</option>
+                            {% for r in [2, 5, 10, 20] %}
+                            <option value="{{ r }}" {% if filters.radius == r|float %}selected{% endif %}>Within {{ r }} km</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-emergency btn-block btn-lg">Find Emergency Hospitals</button>
+                </form>
+
+                <div class="helpline-box">
+                    <h3>Emergency Helplines</h3>
+                    <ul>
+                        <li><strong>Ambulance (Karnataka):</strong> <a href="tel:108">108</a></li>
+                        <li><strong>National Emergency:</strong> <a href="tel:112">112</a></li>
+                    </ul>
+                </div>
+            </aside>
+
+            <!-- Middle Nearby Emergency Hospital List -->
+            <div class="emergency-results-col">
+                <div class="section-header-split compact">
+                    <h2>Nearby Emergency Hospitals ({{ count }})</h2>
+                </div>
+
+                {% if hospitals %}
+                    {% for h in hospitals %}
+                    <article class="card emergency-hosp-card">
+                        <div class="emergency-hosp-top">
+                            <div>
+                                <div class="badge-row">
+                                    <span class="badge badge-emergency-soft">Emergency Service</span>
+                                    {% if h.verification_status == 'Verified' %}
+                                        <span class="badge badge-verified">&#10003; Verified</span>
+                                    {% else %}
+                                        <span class="badge badge-needs-ver">Needs verification</span>
+                                    {% endif %}
+                                    <span class="badge badge-ownership">{{ h.ownership_type }}</span>
+                                </div>
+                                <h3><a href="{{ url_for('user.hospital_detail', hospital_id=h.hospital_id) }}">{{ h.name }}</a></h3>
+                                <p class="hospital-meta-line">{{ h.area }} &bull; {{ h.address or 'Address pending verification' }}</p>
+                            </div>
+                            {% if h.distance_km is not none %}
+                            <div class="distance-pill-lg">{{ h.distance_km }} km</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="hospital-card-tags">
+                            {% for f in h.facilities[:5] %}
+                            <span class="tag tag-facility status-{{ f.status|lower|replace(' ', '-') }}">
+                                {{ f.facility_name }}{% if f.source_type == 'Hospital-reported' %}: <strong>{{ f.status }}</strong>{% endif %}
+                            </span>
+                            {% endfor %}
+                        </div>
+
+                        <div class="emergency-card-actions">
+                            {% if h.phone %}
+                                <a href="tel:{{ h.phone }}" class="btn btn-primary btn-sm">&#9742; Call {{ h.phone }}</a>
+                            {% else %}
+                                <span class="text-muted small">Phone: Needs verification</span>
+                            {% endif %}
+                            <a href="{{ h.directions_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">&#10148; Directions</a>
+                            <a href="{{ url_for('user.hospital_detail', hospital_id=h.hospital_id) }}" class="btn btn-ghost btn-sm">Details</a>
+                        </div>
+                    </article>
+                    {% endfor %}
+                {% else %}
+                    <div class="card empty-state-card">
+                        <h3>No Emergency Hospitals Within Selected Filter</h3>
+                        <p>Widen your search radius or clear the facility filter to view all Bengaluru emergency hospitals.</p>
+                        <a href="{{ url_for('user.emergency') }}" class="btn btn-primary">Show All Emergency Hospitals</a>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Right Interactive Emergency Map -->
+            <div class="card emergency-map-card">
+                <div class="map-panel-header">
+                    <strong>Emergency Map View</strong>
+                    <span class="text-muted small">{{ markers|length }} mapped</span>
+                </div>
+                <div id="searchMap" class="leaflet-emergency-canvas" role="region" aria-label="Emergency hospitals map"></div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script id="mapMarkersData" type="application/json">{{ markers|tojson }}</script>
+<script id="mapConfigData" type="application/json">{{ map_config|tojson }}</script>
+<script id="mapOriginData" type="application/json">{{ origin|tojson }}</script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}

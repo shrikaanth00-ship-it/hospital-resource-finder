@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Register Hospital • Hospital Resource Finder{% endblock %}
+
+{% block content %}
+<section class="section-pad bg-soft">
+    <div class="container auth-container wide">
+        <div class="card auth-card">
+            <div class="auth-header">
+                <span class="eyebrow-pill">Hospital Onboarding</span>
+                <h1>Register Your Healthcare Facility</h1>
+                <p class="text-muted">Submit your Bengaluru hospital details for administrator verification. Once approved, you can manage services and hospital-reported resources.</p>
+            </div>
+
+            <form action="{{ url_for('auth.register_hospital') }}" method="post" class="form-grid-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <div class="form-group">
+                    <label for="regHospitalName">Hospital Official Name *</label>
+                    <input type="text" id="regHospitalName" name="hospital_name" required placeholder="e.g. City Care Multi-Specialty Hospital">
+                </div>
+
+                <div class="form-group">
+                    <label for="regArea">Bengaluru Locality / Area *</label>
+                    <input type="text" id="regArea" name="area" required placeholder="e.g. HSR Layout, Jayanagar">
+                </div>
+
+                <div class="form-group span-2">
+                    <label for="regAddress">Full Street Address</label>
+                    <input type="text" id="regAddress" name="address" placeholder="Building number, main road, landmark">
+                </div>
+
+                <div class="form-group">
+                    <label for="regPhone">Hospital Helpline / Switchboard</label>
+                    <input type="tel" id="regPhone" name="phone" placeholder="080-XXXXXXXX">
+                </div>
+
+                <div class="form-group">
+                    <label for="regOwnership">Ownership Type</label>
+                    <select id="regOwnership" name="ownership_type">
+                        <option value="Private">Private</option>
+                        <option value="Government">Government</option>
+                        <option value="Charitable / Trust">Charitable / Trust</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="regStaffName">Authorized Coordinator Name *</label>
+                    <input type="text" id="regStaffName" name="staff_name" required placeholder="Dr. / Coordinator Name">
+                </div>
+
+                <div class="form-group">
+                    <label for="regStaffEmail">Official Coordinator Email *</label>
+                    <input type="email" id="regStaffEmail" name="staff_email" required placeholder="coordinator@hospital.in">
+                </div>
+
+                <div class="form-group span-2">
+                    <label for="regPassword">Create Portal Password (min 8 characters) *</label>
+                    <input type="password" id="regPassword" name="password" minlength="8" required placeholder="At least 8 characters">
+                </div>
+
+                <div class="span-2 form-actions-split">
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-ghost">&larr; Back to Login</a>
+                    <button type="submit" class="btn btn-primary btn-lg">Submit for Admin Verification</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+{% block title %}Hospital Dashboard — {{ hospital.name }} | Hospital Resource Finder{% endblock %}
+
+{% block content %}
+<div class="portal-shell">
+    <!-- Left Dark Navy Hospital Sidebar (Blueprint Screen 4) -->
+    <aside class="portal-sidebar" aria-label="Hospital portal navigation">
+        <div class="sidebar-identity">
+            <div class="sidebar-avatar" aria-hidden="true">&#9877;</div>
+            <strong>{{ hospital.name }}</strong>
+            <span class="sidebar-sub">{{ hospital.area }}, {{ hospital.city }}</span>
+            {% if hospital.verification_status == 'Verified' %}
+                <span class="badge badge-verified">&#10003; Verified</span>
+            {% else %}
+                <span class="badge badge-needs-ver">{{ hospital.verification_status }}</span>
+            {% endif %}
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('hospital.dashboard', tab='overview') }}" class="sidebar-link {% if active_tab == 'overview' %}active{% endif %}">Dashboard Overview</a>
+            <a href="{{ url_for('hospital.dashboard', tab='resources') }}" class="sidebar-link {% if active_tab == 'resources' %}active{% endif %}">Update Resources</a>
+            <a href="{{ url_for('hospital.dashboard', tab='services') }}" class="sidebar-link {% if active_tab == 'services' %}active{% endif %}">Services &amp; Facilities</a>
+            <a href="{{ url_for('hospital.dashboard', tab='profile') }}" class="sidebar-link {% if active_tab == 'profile' %}active{% endif %}">Manage Profile</a>
+            <a href="{{ url_for('hospital.dashboard', tab='reports') }}" class="sidebar-link {% if active_tab == 'reports' %}active{% endif %}">View Activity Log</a>
+            <a href="{{ url_for('user.hospital_detail', hospital_id=hospital.hospital_id) }}" class="sidebar-link">View Public Page &nearr;</a>
+        </nav>
+
+        <form action="{{ url_for('auth.logout') }}" method="post" class="sidebar-logout">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn btn-sidebar-logout btn-block">&larr; Sign Out</button>
+        </form>
+    </aside>
+
+    <!-- Main Dashboard Content -->
+    <div class="portal-main">
+        <header class="portal-topbar card">
+            <div>
+                <h1>Hospital Dashboard</h1>
+                <p class="text-muted small">Authenticated workspace isolated strictly to <strong>{{ hospital.name }}</strong> (ID #{{ hospital.hospital_id }})</p>
+            </div>
+            <div class="portal-user-chip">
+                <span>Welcome, <strong>{{ current_user.name }}</strong></span>
+            </div>
+        </header>
+
+        <!-- Key Reported Resource Cards -->
+        <section class="kpi-grid-3" aria-label="Current reported resource summary">
+            {% for card in key_cards %}
+            <div class="card resource-kpi-card">
+                <div class="resource-kpi-label">{{ card.label }}</div>
+                {% if card.record %}
+                    <div class="resource-kpi-value status-text-{{ card.record.status|lower|replace(' ', '-') }}">
+                        {{ card.record.status }}
+                    </div>
+                    <small class="text-muted">Updated: {{ card.record.last_updated|pretty_ts }}</small>
+                {% else %}
+                    <div class="resource-kpi-value status-text-needs-verification">Not Listed</div>
+                    <small class="text-muted">Update below to report status</small>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </section>
+
+        <div class="portal-two-col">
+            <!-- Update Hospital-Reported Resource Status -->
+            <section class="card" id="section-resources">
+                <div class="section-header-split compact">
+                    <div>
+                        <h2>Update Hospital-Reported Resource Status</h2>
+                        <p class="text-muted small">Every update records an exact UTC timestamp and is labeled <em>Hospital-reported</em> on your public profile.</p>
+                    </div>
+                </div>
+
+                <form action="{{ url_for('hospital.update_resource') }}" method="post" class="stack-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="resFacilitySelect">Facility / Resource</label>
+                            <select id="resFacilitySelect" name="facility_name" required>
+                                {% for f in all_facilities %}
+                                <option value="{{ f.facility_name }}">{{ f.facility_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="resStatusSelect">Reported Status</label>
+                            <select id="resStatusSelect" name="status" required>
+                                {% for st in allowed_statuses %}
+                                <option value="{{ st }}">{{ st }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="resNotesInput">Advisory Note for Patients / Dispatchers (Optional)</label>
+                        <input type="text" id="resNotesInput" name="notes" maxlength="280" placeholder="e.g. Call emergency triage desk prior to ambulance transfer">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Save Timestamped Status</button>
+                </form>
+
+                <hr class="divider">
+
+                <h3>Current Facilities &amp; Timestamps</h3>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Facility</th>
+                                <th>Status</th>
+                                <th>Source</th>
+                                <th>Last Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fac in hospital.facilities %}
+                            <tr>
+                                <td><strong>{{ fac.facility_name }}</strong></td>
+                                <td><span class="badge status-pill-{{ fac.status|lower|replace(' ', '-') }}">{{ fac.status }}</span></td>
+                                <td>{{ fac.source_type }}</td>
+                                <td class="small">{{ fac.last_updated|pretty_ts }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-muted">No facilities selected yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Right Column: Recent Updates + Profile Summary -->
+            <div class="portal-side-stack">
+                <section class="card">
+                    <div class="section-header-split compact">
+                        <h3>Hospital Profile Summary</h3>
+                        <a href="#section-profile" class="btn btn-ghost btn-xs">Edit &darr;</a>
+                    </div>
+                    <dl class="meta-dl compact">
+                        <div>
+                            <dt>Address</dt>
+                            <dd>{{ hospital.address or 'Not set' }}, {{ hospital.area }}</dd>
+                        </div>
+                        <div>
+                            <dt>Contact</dt>
+                            <dd>{{ hospital.phone or 'Needs verification' }}</dd>
+                        </div>
+                        <div>
+                            <dt>Ownership</dt>
+                            <dd>{{ hospital.ownership_type }}</dd>
+                        </div>
+                        <div>
+                            <dt>Last Updated</dt>
+                            <dd>{{ hospital.last_updated|pretty_ts }}</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="card">
+                    <h3>Recent Updates</h3>
+                    {% if hospital.recent_updates %}
+                    <ul class="timeline-list">
+                        {% for upd in hospital.recent_updates[:6] %}
+                        <li>
+                            <span class="timeline-dot status-dot-{{ upd.status|lower|replace(' ', '-') }}"></span>
+                            <div>
+                                <strong>{{ upd.resource_type }}</strong> &rarr; <span class="badge status-pill-{{ upd.status|lower|replace(' ', '-') }}">{{ upd.status }}</span>
+                                {% if upd.notes %}<p class="small text-muted">{{ upd.notes }}</p>{% endif %}
+                                <small class="text-muted">{{ upd.updated_at|pretty_ts }}</small>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="text-muted small">No recent resource updates recorded yet.</p>
+                    {% endif %}
+                </section>
+            </div>
+        </div>
+
+        <!-- Manage Medical Services & Facilities -->
+        <section class="card" id="section-services">
+            <h2>Manage Medical Services &amp; Clinical Facilities</h2>
+            <p class="text-muted small">Check all services and facilities offered at your hospital so patients find accurate matches.</p>
+
+            <form action="{{ url_for('hospital.update_services_facilities') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <div class="catalog-check-columns">
+                    <div>
+                        <h3>Medical Specialties</h3>
+                        <div class="checkbox-grid">
+                            {% for s in all_services %}
+                            <label class="check-card">
+                                <input type="checkbox" name="service_ids" value="{{ s.service_id }}" {% if s.service_name in hospital.services %}checked{% endif %}>
+                                <span>{{ s.service_name }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3>Hospital Facilities</h3>
+                        <div class="checkbox-grid">
+                            {% for f in all_facilities %}
+                            <label class="check-card">
+                                <input type="checkbox" name="facility_ids" value="{{ f.facility_id }}" {% if f.facility_name in hospital.facility_names %}checked{% endif %}>
+                                <span>{{ f.facility_name }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-top-gap">
+                    <button type="submit" class="btn btn-primary">Update Services &amp; Facilities</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Edit Hospital Profile -->
+        <section class="card" id="section-profile">
+            <h2>Manage Hospital Profile</h2>
+            <p class="text-muted small">Edit contact and directory information. Address or locality edits automatically create an administrator verification log.</p>
+
+            <form action="{{ url_for('hospital.update_profile') }}" method="post" class="form-grid-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <div class="form-group">
+                    <label for="profArea">Bengaluru Locality / Area *</label>
+                    <input type="text" id="profArea" name="area" value="{{ hospital.area }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="profPincode">Pincode</label>
+                    <input type="text" id="profPincode" name="pincode" value="{{ hospital.pincode or '' }}" placeholder="5600XX">
+                </div>
+
+                <div class="form-group span-2">
+                    <label for="profAddress">Full Street Address</label>
+                    <input type="text" id="profAddress" name="address" value="{{ hospital.address or '' }}">
+                </div>
+
+                <div class="form-group">
+                    <label for="profPhone">Switchboard / Emergency Phone</label>
+                    <input type="tel" id="profPhone" name="phone" value="{{ hospital.phone or '' }}" placeholder="080-XXXXXXXX">
+                </div>
+
+                <div class="form-group">
+                    <label for="profEmail">Public Contact Email</label>
+                    <input type="email" id="profEmail" name="email" value="{{ hospital.email or '' }}">
+                </div>
+
+                <div class="form-group">
+                    <label for="profWebsite">Official Website URL</label>
+                    <input type="url" id="profWebsite" name="website" value="{{ hospital.website or '' }}" placeholder="https://...">
+                </div>
+
+                <div class="form-group">
+                    <label for="profOwnership">Ownership Category</label>
+                    <select id="profOwnership" name="ownership_type">
+                        {% for own in ownership_types %}
+                        <option value="{{ own }}" {% if hospital.ownership_type == own %}selected{% endif %}>{{ own }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group span-2">
+                    <label for="profDescription">Hospital Overview / Description</label>
+                    <textarea id="profDescription" name="description" rows="3">{{ hospital.description or '' }}</textarea>
+                </div>
+
+                <div class="span-2">
+                    <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Audit Log for This Hospital -->
+        <section class="card" id="section-reports">
+            <h2>Hospital Activity &amp; Audit Trail</h2>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Actor</th>
+                            <th>Action</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in hospital_audit %}
+                        <tr>
+                            <td class="small">{{ item.timestamp|pretty_ts }}</td>
+                            <td>{{ item.actor_name or 'System' }}</td>
+                            <td><code>{{ item.action }}</code></td>
+                            <td>{{ item.details }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-muted">No audit events recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

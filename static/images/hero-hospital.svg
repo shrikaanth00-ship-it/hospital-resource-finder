@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 360" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="520" y2="360" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#EBF3FF"/>
+      <stop offset="1" stop-color="#D7E8FF"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#62A3FF"/>
+      <stop offset="1" stop-color="#2D76E8"/>
+    </linearGradient>
+  </defs>
+  <rect width="520" height="360" rx="24" fill="url(#sky)"/>
+  <circle cx="430" cy="72" r="42" fill="#FFFFFF" fill-opacity="0.7"/>
+  <path d="M0 312h520v48H0z" fill="#C6DDFB"/>
+  <!-- Left Wing -->
+  <rect x="68" y="148" width="106" height="164" rx="8" fill="#FFFFFF" stroke="#B6D1F7" stroke-width="2"/>
+  <rect x="86" y="170" width="28" height="26" rx="4" fill="#DCEBFE"/>
+  <rect x="126" y="170" width="28" height="26" rx="4" fill="#DCEBFE"/>
+  <rect x="86" y="210" width="28" height="26" rx="4" fill="#DCEBFE"/>
+  <rect x="126" y="210" width="28" height="26" rx="4" fill="#DCEBFE"/>
+  <rect x="86" y="250" width="28" height="26" rx="4" fill="#DCEBFE"/>
+  <rect x="126" y="250" width="28" height="26" rx="4" fill="#DCEBFE"/>
+  <!-- Main Tower -->
+  <rect x="164" y="76" width="192" height="236" rx="12" fill="#FFFFFF" stroke="#9EC2F4" stroke-width="2.5"/>
+  <rect x="220" y="54" width="80" height="30" rx="8" fill="#1D63DC"/>
+  <path d="M260 61v16M252 69h16" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Glass Curtain -->
+  <rect x="188" y="106" width="144" height="136" rx="8" fill="url(#glass)" fill-opacity="0.18"/>
+  <g fill="#2B72E6" fill-opacity="0.24">
+    <rect x="200" y="118" width="32" height="28" rx="4"/>
+    <rect x="244" y="118" width="32" height="28" rx="4"/>
+    <rect x="288" y="118" width="32" height="28" rx="4"/>
+    <rect x="200" y="158" width="32" height="28" rx="4"/>
+    <rect x="244" y="158" width="32" height="28" rx="4"/>
+    <rect x="288" y="158" width="32" height="28" rx="4"/>
+    <rect x="200" y="198" width="32" height="28" rx="4"/>
+    <rect x="244" y="198" width="32" height="28" rx="4"/>
+    <rect x="288" y="198" width="32" height="28" rx="4"/>
+  </g>
+  <!-- Entrance Canopy -->
+  <rect x="216" y="258" width="88" height="54" rx="6" fill="#16355D"/>
+  <rect x="204" y="248" width="112" height="14" rx="5" fill="#1D63DC"/>
+  <!-- Right Wing -->
+  <rect x="346" y="164" width="106" height="148" rx="8" fill="#FFFFFF" stroke="#B6D1F7" stroke-width="2"/>
+  <rect x="366" y="186" width="28" height="26" rx="4" fill="#DCEBFE"/>
+  <rect x="406" y="186" width="28" height="26" rx="4" fill="#DCEBFE"/>
+  <rect x="366" y="226" width="28" height="26" rx="4" fill="#DCEBFE"/>
+  <rect x="406" y="226" width="28" height="26" rx="4" fill="#DCEBFE"/>
+  <!-- Trees & Ambulance -->
+  <circle cx="52" cy="282" r="20" fill="#4BA373"/>
+  <rect x="49" y="294" width="6" height="18" fill="#6F4E37"/>
+  <rect x="372" y="278" width="76" height="34" rx="7" fill="#FFFFFF" stroke="#1D63DC" stroke-width="2"/>
+  <path d="M394 289v12M388 295h12" stroke="#D92D20" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="390" cy="312" r="7" fill="#16355D"/>
+  <circle cx="430" cy="312" r="7" fill="#16355D"/>
+</svg>

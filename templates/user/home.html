@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Hospital Resource Finder • Discover Healthcare in Bengaluru{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+    <div class="container hero-grid">
+        <div class="hero-copy">
+            <span class="eyebrow-pill">Bengaluru Two-Sided Healthcare Directory</span>
+            <h1>Find the Right Healthcare Facility Near You</h1>
+            <p class="hero-lead">
+                Search verified directory records and timestamped hospital-reported facilities across Bengaluru using smart filters and an interactive map.
+            </p>
+
+            <form action="{{ url_for('user.search') }}" method="get" class="hero-search-bar" role="search" aria-label="Search hospitals">
+                <div class="hero-input-group">
+                    <label for="heroQuery" class="sr-only">Hospital, service, or facility</label>
+                    <input
+                        type="search"
+                        id="heroQuery"
+                        name="q"
+                        placeholder="Search hospital, medical service, or facility (e.g. Cardiology, ICU)..."
+                        autocomplete="off"
+                    >
+                </div>
+                <div class="hero-select-group">
+                    <label for="heroArea" class="sr-only">Bengaluru Locality</label>
+                    <select id="heroArea" name="area">
+                        <option value="">Default (All Bengaluru Areas)</option>
+                        {% for area in areas %}
+                        <option value="{{ area }}">{{ area }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg">Search</button>
+            </form>
+
+            <div class="hero-trust-row">
+                <span><strong>{{ total_public }}</strong> Bengaluru Hospitals Indexed</span>
+                <span class="dot-sep">&bull;</span>
+                <span>Clear <strong>Verified</strong> &amp; <strong>Hospital-reported</strong> badges</span>
+            </div>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+            <img src="{{ url_for('static', filename='images/hero-hospital.svg') }}" alt="" width="520" height="360">
+        </div>
+    </div>
+</section>
+
+<!-- 5 Quick Entry Shortcuts (Blueprint Screen 1) -->
+<section class="shortcuts-section">
+    <div class="container">
+        <div class="shortcuts-grid">
+            <a href="{{ url_for('user.search', focus='location') }}" class="shortcut-card">
+                <div class="shortcut-icon icon-blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                </div>
+                <h3>Search by Location</h3>
+                <p>Filter by Bengaluru area or radius</p>
+            </a>
+
+            <a href="{{ url_for('user.search', focus='service') }}" class="shortcut-card">
+                <div class="shortcut-icon icon-blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+                </div>
+                <h3>Search by Medical Service</h3>
+                <p>Cardiology, Pediatrics, Maternity &amp; more</p>
+            </a>
+
+            <a href="{{ url_for('user.search', focus='facility') }}" class="shortcut-card">
+                <div class="shortcut-icon icon-blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg>
+                </div>
+                <h3>Search by Facilities</h3>
+                <p>ICU, Ambulance, Blood Bank, NICU</p>
+            </a>
+
+            <a href="{{ url_for('user.emergency') }}" class="shortcut-card shortcut-emergency">
+                <div class="shortcut-icon icon-red" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <h3>Emergency Search</h3>
+                <p>24x7 emergency hospitals &amp; directions</p>
+            </a>
+
+            <a href="{{ url_for('user.search', view='map') }}" class="shortcut-card">
+                <div class="shortcut-icon icon-blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+                </div>
+                <h3>Explore on Map</h3>
+                <p>Interactive Bengaluru hospital pins</p>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Quick Specialty & Facility Chips -->
+<section class="section-pad bg-soft">
+    <div class="container">
+        <div class="section-header-split">
+            <div>
+                <h2>Browse by Medical Service &amp; Key Facility</h2>
+                <p class="text-muted">Jump directly into filtered search results across Bengaluru.</p>
+            </div>
+            <a href="{{ url_for('user.search') }}" class="btn btn-outline-primary btn-sm">View All Filters &rarr;</a>
+        </div>
+
+        <div class="chip-groups">
+            <div class="chip-row">
+                <span class="chip-row-label">Services:</span>
+                {% for svc in services[:8] %}
+                <a href="{{ url_for('user.search', service=svc.service_name) }}" class="filter-chip">{{ svc.service_name }}</a>
+                {% endfor %}
+            </div>
+            <div class="chip-row">
+                <span class="chip-row-label">Facilities:</span>
+                {% for fac in facilities[:7] %}
+                <a href="{{ url_for('user.search', facility=fac.facility_name) }}" class="filter-chip filter-chip-alt">{{ fac.facility_name }}</a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Hospitals in Bengaluru -->
+<section class="section-pad">
+    <div class="container">
+        <div class="section-header-split">
+            <div>
+                <h2>Featured Hospitals in Bengaluru</h2>
+                <p class="text-muted">Scannable directory profiles with verification status and hospital-reported updates.</p>
+            </div>
+            <a href="{{ url_for('user.search') }}" class="btn btn-primary btn-sm">Explore Full Directory ({{ total_public }})</a>
+        </div>
+
+        <div class="hospital-grid-3">
+            {% for h in featured_hospitals %}
+            <article class="card hospital-card">
+                <div class="hospital-card-top">
+                    <div class="badge-row">
+                        {% if h.verification_status == 'Verified' %}
+                            <span class="badge badge-verified">&#10003; Verified</span>
+                        {% else %}
+                            <span class="badge badge-needs-ver">Needs verification</span>
+                        {% endif %}
+                        <span class="badge badge-ownership">{{ h.ownership_type }}</span>
+                        {% if h.has_hospital_reported %}
+                            <span class="badge badge-reported">Hospital-reported</span>
+                        {% endif %}
+                    </div>
+                    <h3><a href="{{ url_for('user.hospital_detail', hospital_id=h.hospital_id) }}">{{ h.name }}</a></h3>
+                    <p class="hospital-meta-line">
+                        <strong>{{ h.area }}</strong>{% if h.address %} &bull; {{ h.address }}{% endif %}
+                    </p>
+                    <p class="hospital-phone-line">
+                        {% if h.phone %}
+                            <span>&#9742; {{ h.phone }}</span>
+                        {% else %}
+                            <span class="text-muted">Phone: Needs verification</span>
+                        {% endif %}
+                    </p>
+                </div>
+
+                <div class="hospital-card-tags">
+                    {% for s in h.services[:3] %}
+                        <span class="tag tag-service">{{ s }}</span>
+                    {% endfor %}
+                    {% for f in h.facilities[:3] %}
+                        <span class="tag tag-facility status-{{ f.status|lower|replace(' ', '-') }}">
+                            {{ f.facility_name }}{% if f.source_type == 'Hospital-reported' %}: {{ f.status }}{% endif %}
+                        </span>
+                    {% endfor %}
+                </div>
+
+                <div class="hospital-card-footer">
+                    <button
+                        type="button"
+                        class="btn btn-ghost btn-sm js-compare-toggle"
+                        data-hospital-id="{{ h.hospital_id }}"
+                        data-hospital-name="{{ h.name }}"
+                    >+ Compare</button>
+                    <a href="{{ url_for('user.hospital_detail', hospital_id=h.hospital_id) }}" class="btn btn-outline-primary btn-sm">View Details &rarr;</a>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

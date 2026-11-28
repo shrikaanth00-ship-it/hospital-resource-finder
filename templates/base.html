@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Hospital Resource Finder • Bengaluru Healthcare Discovery{% endblock %}</title>
+    <meta name="description" content="Discover hospitals, medical services, and hospital-reported healthcare facilities across Bengaluru with interactive maps and transparent verification labels.">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+    {% block head_extra %}{% endblock %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css', v='2') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    {% block top_nav %}
+    <header class="site-header">
+        <div class="container nav-inner">
+            <a href="{{ url_for('user.home') }}" class="brand-logo" aria-label="Hospital Resource Finder Home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+                        <rect width="36" height="36" rx="10" fill="#1D63DC"/>
+                        <path d="M18 9v18M9 18h18" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                <span class="brand-text">
+                    <strong>Hospital Resource Finder</strong>
+                    <small>Bengaluru Healthcare Directory</small>
+                </span>
+            </a>
+
+            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-expanded="false" aria-controls="primaryNav" aria-label="Toggle navigation menu">
+                <span></span><span></span><span></span>
+            </button>
+
+            <nav class="primary-nav" id="primaryNav" aria-label="Primary">
+                <a href="{{ url_for('user.home') }}" class="nav-link {% if request.endpoint == 'user.home' %}active{% endif %}">Home</a>
+                <a href="{{ url_for('user.search') }}" class="nav-link {% if request.endpoint == 'user.search' %}active{% endif %}">Search &amp; Map</a>
+                <a href="{{ url_for('user.compare') }}" class="nav-link compare-nav-link {% if request.endpoint == 'user.compare' %}active{% endif %}" id="navCompareLink">
+                    Compare <span class="compare-count-badge" id="navCompareCount" hidden>0</span>
+                </a>
+                <a href="{{ url_for('user.about') }}" class="nav-link {% if request.endpoint == 'user.about' %}active{% endif %}">About</a>
+                <a href="{{ url_for('user.emergency') }}" class="btn btn-emergency-nav {% if request.endpoint == 'user.emergency' %}active{% endif %}">
+                    <span aria-hidden="true">&#9888;</span> Emergency
+                </a>
+
+                {% if current_user.is_authenticated %}
+                    {% if current_user.role == 'admin' %}
+                        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-primary btn-sm">Admin Panel</a>
+                    {% elif current_user.role == 'hospital_staff' %}
+                        <a href="{{ url_for('hospital.dashboard') }}" class="btn btn-outline-primary btn-sm">Hospital Portal</a>
+                    {% endif %}
+                    <form action="{{ url_for('auth.logout') }}" method="post" class="inline-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn btn-ghost btn-sm">Logout</button>
+                    </form>
+                {% else %}
+                    <div class="login-dropdown">
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-sm">Portal Login</a>
+                    </div>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+    {% endblock %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-stack container" role="status" aria-live="polite">
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+                <span>{{ message }}</span>
+                <button type="button" class="alert-close" aria-label="Dismiss notification" onclick="this.parentElement.remove()">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endwith %}
+
+    <main id="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Floating Compare Tray -->
+    <aside class="compare-tray" id="compareTray" hidden aria-label="Selected hospitals to compare">
+        <div class="container compare-tray-inner">
+            <div class="compare-tray-info">
+                <strong>Compare Hospitals (<span id="trayCompareCount">0</span>/4)</strong>
+                <div class="compare-tray-pills" id="trayComparePills"></div>
+            </div>
+            <div class="compare-tray-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="clearCompareBtn">Clear</button>
+                <a href="{{ url_for('user.compare') }}" class="btn btn-primary btn-sm" id="goCompareBtn">Compare Selected &rarr;</a>
+            </div>
+        </div>
+    </aside>
+
+    {% block footer %}
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div>
+                <div class="footer-brand">
+                    <strong>Hospital Resource Finder</strong>
+                    <span class="badge badge-soft">Bengaluru Prototype</span>
+                </div>
+                <p class="footer-tagline">&ldquo;Find the right healthcare resource, in the right place, with reliable and up-to-date information.&rdquo;</p>
+                <p class="footer-disclaimer">
+                    <strong>Clinical Safety Disclaimer:</strong> Directory information and hospital-reported updates are informational and do not guarantee live bed, ICU, or specialist availability. Always call the hospital directly or dial <strong>108 / 112</strong> in a medical emergency.
+                </p>
+            </div>
+            <div class="footer-links">
+                <h4>User Portal</h4>
+                <a href="{{ url_for('user.home') }}">Home</a>
+                <a href="{{ url_for('user.search') }}">Search &amp; Map</a>
+                <a href="{{ url_for('user.compare') }}">Compare Hospitals</a>
+                <a href="{{ url_for('user.emergency') }}">Emergency Search</a>
+            </div>
+            <div class="footer-links">
+                <h4>Partner Portals</h4>
+                <a href="{{ url_for('auth.login', role='hospital') }}">Hospital Staff Login</a>
+                <a href="{{ url_for('auth.register_hospital') }}">Register a Hospital</a>
+                <a href="{{ url_for('auth.login', role='admin') }}">Admin Console</a>
+                <a href="{{ url_for('user.about') }}">Data Quality Standards</a>
+            </div>
+        </div>
+    </footer>
+    {% endblock %}
+
+    <script src="{{ url_for('static', filename='js/main.js', v='2') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

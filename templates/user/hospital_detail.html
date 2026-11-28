@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}{{ hospital.name }} • Hospital Resource Finder{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block content %}
+<section class="section-pad">
+    <div class="container">
+        <div class="breadcrumb-bar">
+            <a href="{{ back_url }}" class="back-link">&larr; Back to Search Results</a>
+            <span class="text-muted small">Hospital ID #{{ hospital.hospital_id }}</span>
+        </div>
+
+        <!-- Hero Detail Header Card (Blueprint Screen 3) -->
+        <div class="card detail-hero-card">
+            <div class="detail-banner-media" aria-hidden="true">
+                <img src="{{ url_for('static', filename='images/hospital-detail-banner.svg') }}" alt="" width="300" height="200">
+            </div>
+
+            <div class="detail-hero-info">
+                <div class="badge-row">
+                    {% if hospital.verification_status == 'Verified' %}
+                        <span class="badge badge-verified">&#10003; Verified Directory Record</span>
+                    {% else %}
+                        <span class="badge badge-needs-ver">Needs verification</span>
+                    {% endif %}
+                    <span class="badge badge-ownership">{{ hospital.ownership_type }}</span>
+                    {% if hospital.has_emergency %}
+                        <span class="badge badge-emergency-soft">Emergency Listed</span>
+                    {% endif %}
+                </div>
+
+                <h1>{{ hospital.name }}</h1>
+                {% if hospital.description %}
+                    <p class="detail-description">{{ hospital.description }}</p>
+                {% endif %}
+
+                <ul class="detail-contact-list">
+                    <li>
+                        <strong>Address:</strong>
+                        <span>
+                            {% if hospital.address %}{{ hospital.address }}, {% endif %}{{ hospital.area }}, {{ hospital.city }}{% if hospital.pincode %} - {{ hospital.pincode }}{% endif %}
+                        </span>
+                    </li>
+                    <li>
+                        <strong>Phone:</strong>
+                        {% if hospital.phone %}
+                            <a href="tel:{{ hospital.phone }}">{{ hospital.phone }}</a>
+                        {% else %}
+                            <span class="text-muted">Not listed in starter registry (Needs verification)</span>
+                        {% endif %}
+                    </li>
+                    {% if hospital.website %}
+                    <li>
+                        <strong>Website:</strong>
+                        <a href="{{ hospital.website }}" target="_blank" rel="noopener noreferrer">{{ hospital.website }}</a>
+                    </li>
+                    {% endif %}
+                    {% if hospital.email %}
+                    <li>
+                        <strong>Email:</strong>
+                        <a href="mailto:{{ hospital.email }}">{{ hospital.email }}</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            <div class="detail-hero-cta">
+                <a href="{{ hospital.directions_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg btn-block">
+                    &#10148; Get Directions
+                </a>
+                {% if hospital.phone %}
+                <a href="tel:{{ hospital.phone }}" class="btn btn-outline-primary btn-block">&#9742; Call Hospital</a>
+                {% endif %}
+                <button
+                    type="button"
+                    class="btn btn-ghost btn-block js-compare-toggle"
+                    data-hospital-id="{{ hospital.hospital_id }}"
+                    data-hospital-name="{{ hospital.name }}"
+                >+ Add to Compare</button>
+            </div>
+        </div>
+
+        <!-- Main Detail Grid -->
+        <div class="detail-main-grid">
+            <div class="detail-left-col">
+                <div class="detail-two-cards">
+                    <!-- Services Card -->
+                    <section class="card">
+                        <h2>Medical Services</h2>
+                        <p class="text-muted small">Specialties listed for this healthcare facility.</p>
+                        {% if hospital.services %}
+                        <ul class="checklist">
+                            {% for svc in hospital.services %}
+                            <li>
+                                <span class="check-icon" aria-hidden="true">&#10003;</span>
+                                <span>{{ svc }}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <p class="empty-inline">No specific medical services confirmed yet (Needs verification).</p>
+                        {% endif %}
+                    </section>
+
+                    <!-- Facilities & Hospital-Reported Status Card -->
+                    <section class="card">
+                        <h2>Facilities &amp; Reported Status</h2>
+                        <p class="text-muted small">Distinguishes directory listings from staff-reported status.</p>
+                        {% if hospital.facilities %}
+                        <ul class="facility-detail-list">
+                            {% for fac in hospital.facilities %}
+                            <li class="facility-detail-item">
+                                <div class="facility-detail-main">
+                                    <strong>{{ fac.facility_name }}</strong>
+                                    <div class="facility-badges">
+                                        <span class="badge status-pill-{{ fac.status|lower|replace(' ', '-') }}">{{ fac.status }}</span>
+                                        <span class="badge badge-source">{{ fac.source_type }}</span>
+                                    </div>
+                                </div>
+                                {% if fac.notes %}
+                                <p class="facility-note">{{ fac.notes }}</p>
+                                {% endif %}
+                                <small class="text-muted">Last updated: {{ fac.last_updated|pretty_ts }}</small>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <p class="empty-inline">Facility breakdown pending verification.</p>
+                        {% endif %}
+                    </section>
+                </div>
+
+                <!-- Recent Hospital-Reported Updates -->
+                <section class="card">
+                    <h2>Recent Hospital-Reported Updates</h2>
+                    {% if hospital.recent_updates %}
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Resource / Facility</th>
+                                    <th>Reported Status</th>
+                                    <th>Notes</th>
+                                    <th>Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for upd in hospital.recent_updates %}
+                                <tr>
+                                    <td><strong>{{ upd.resource_type }}</strong></td>
+                                    <td><span class="badge status-pill-{{ upd.status|lower|replace(' ', '-') }}">{{ upd.status }}</span></td>
+                                    <td>{{ upd.notes or '—' }}</td>
+                                    <td>{{ upd.updated_at|pretty_ts }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted">No staff-reported resource status updates have been posted for this hospital yet. Showing baseline directory information.</p>
+                    {% endif %}
+                </section>
+            </div>
+
+            <!-- Right Column: Metadata + Map -->
+            <aside class="detail-right-col">
+                <section class="card freshness-card">
+                    <h3>Verification &amp; Source Metadata</h3>
+                    <dl class="meta-dl">
+                        <div>
+                            <dt>Verification Status</dt>
+                            <dd><strong>{{ hospital.verification_status }}</strong></dd>
+                        </div>
+                        <div>
+                            <dt>Last Updated</dt>
+                            <dd>{{ hospital.last_updated|pretty_ts }}</dd>
+                        </div>
+                        <div>
+                            <dt>Last Verified</dt>
+                            <dd>{{ hospital.last_verified or 'Pending admin verification' }}</dd>
+                        </div>
+                        <div>
+                            <dt>Data Source</dt>
+                            <dd>{{ hospital.source_info or 'Starter Registry' }}</dd>
+                        </div>
+                        {% if hospital.source_notes %}
+                        <div>
+                            <dt>Source Notes</dt>
+                            <dd>{{ hospital.source_notes }}</dd>
+                        </div>
+                        {% endif %}
+                    </dl>
+                    <div class="safety-callout">
+                        <strong>Important Clinical Notice:</strong> Directory records and hospital-reported statuses are not real-time bed reservations. Always phone the hospital directly to confirm current bed, ICU, or specialist availability.
+                    </div>
+                </section>
+
+                <section class="card">
+                    <h3>Hospital Map Location</h3>
+                    {% if hospital.latitude is not none and hospital.longitude is not none %}
+                        <div id="detailMap" class="leaflet-detail-canvas" role="region" aria-label="Map location for {{ hospital.name }}"></div>
+                        <p class="text-muted small map-coords-line">
+                            Stored Coordinates: {{ hospital.latitude }}, {{ hospital.longitude }}
+                        </p>
+                        <div class="map-btn-stack">
+                            <a href="{{ hospital.directions_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm btn-block">Open Directions in Google Maps</a>
+                            {% if hospital.osm_url %}
+                            <a href="{{ hospital.osm_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm btn-block">View on OpenStreetMap</a>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <div class="unmapped-notice">
+                            <p><strong>Exact coordinates Needs verification</strong></p>
+                            <p class="text-muted small">This starter record does not yet have verified latitude/longitude coordinates. You can still search directions by address below.</p>
+                            <a href="{{ hospital.directions_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">Search Address Directions</a>
+                        </div>
+                    {% endif %}
+                </section>
+            </aside>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if hospital.latitude is not none and hospital.longitude is not none %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script id="mapMarkersData" type="application/json">{{ markers|tojson }}</script>
+<script id="mapConfigData" type="application/json">{{ map_config|tojson }}</script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endif %}
+{% endblock %}
